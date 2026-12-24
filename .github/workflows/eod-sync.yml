@@ -1,0 +1,55 @@
+name: Daily NSE EOD Sync
+
+on:
+  schedule:
+    # Mon-Fri at 18:45 IST (13:15 UTC) — primary run after NSE publishes EOD CSV
+    - cron: '15 13 * * 1-5'
+    # Mon-Fri at 20:30 IST (15:00 UTC) — safety catch-up in case NSE posts late
+    - cron: '0 15 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nse-eod-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-eod:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies (for Supabase client if configured)
+        run: npm ci
+
+      - name: Fetch incremental official NSE EOD data
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            node scripts/sync-nse-eod.mjs --incremental --supabase
+          else
+            node scripts/sync-nse-eod.mjs --incremental
+          fi
+
+      - name: Commit updated EOD snapshot if changed
+        run: |
+          git config user.name "secrota-eod-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/data/indices-eod.json public/data/meta.json
+          if git diff --cached --quiet; then
+            echo "No new NSE trading day data available."
+          else
+            LATEST=$(node -e "console.log(JSON.parse(require('fs').readFileSync('public/data/meta.json','utf8')).toDate)")
+            git commit -m "chore(data): sync NSE EOD through ${LATEST}"
+            git push
+          fi
