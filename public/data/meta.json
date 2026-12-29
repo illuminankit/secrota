@@ -1,13 +1,13 @@
 {
   "source": "NSE India Official EOD Archives (nsearchives.nseindia.com)",
   "sourceUrl": "https://nsearchives.nseindia.com/content/indices/",
-  "generatedAt": "2026-12-29T20:48:59.682Z",
+  "generatedAt": "2026-12-29T21:39:14.157Z",
   "fromDate": "2022-01-03",
   "toDate": "2026-12-29",
   "tradingDays": 1228,
   "indexCount": 38,
   "lastRun": {
-    "fetchedDays": 1,
+    "fetchedDays": 0,
     "holidaysSkipped": 2,
     "errors": 0
   }
